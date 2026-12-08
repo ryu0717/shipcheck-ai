@@ -92,13 +92,19 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 - 규칙 기반 분석: Excel 65개 탱크 파싱, PDF 64개 구획 파싱, 규칙 기반 매칭 62쌍, 수치 비교·허용오차 판정 동작 확인
 - 기준 초과 편차값의 상태 기반 색상 표시 확인 (`above_threshold` → 빨강, `within_threshold`/`numerically_equal` → 초록, 기타 → 회색)
 - 보고서(Excel/PDF) 다운로드 시 분석 결과 기반 생성 확인 (추가 Solar 호출 없음)
-- **Solar Pro 4 API 호출**: 현재 Production 환경은 `SOLAR_DISABLED=1` 상태로, 의미 매칭 및 AI 공학적 검토는 비활성화되어 있습니다. 실제 Solar API 호출은 환경 변수 `SOLAR_API_KEY`가 설정되고 비활성화가 해제된 환경에서만 가능합니다.
+- **Solar Pro 4 API 호출**: Vercel Production 환경에 `SOLAR_API_KEY`가 설정되어 있고, `SOLAR_DISABLED` 환경변수는 설정되어 있지 않습니다. 코드(`semantic_matcher.py`)에서 `SOLAR_DISABLED`가 `"1"`, `"true"`, `"yes"`가 아니면 Solar 호출 가능 상태로 판정합니다. 실제 호출 성공 여부는 사용자가 웹에서 체험자료를 1회 분석해야 확인할 수 있으며, 호출 시 비용이 발생할 수 있습니다. 호출 성공 전에는 \"비활성화\"로 단정하지 않습니다.
+
+### 백엔드 테스트 결과
+- pytest 90개 통과, 76개 오류, 8개 실패
+- 오류 원인: `data/private/` 디렉터리 부재 (비공개 설계자료로 공개 제외) → test_pdf_parser.py 등 FileNotFoundError
+- 실패 원인: data 의존 허용오차/비교 테스트 (비공개 fixture 필요)
+- `data/private/`는 비공개 설계자료로 공개 제외되어 해당 테스트 실행 불가 (의도된 제외)
 
 ### 미검증/미확인 사항
 - **Engineering review (AI 공학적 검토) 실제 호출** — 이번 검증에서 미수행
 - **Vercel/Upstage 측 호출 빈도 제한·하드 쿼터·비용 상한** — 코드/설정에서 읽기 전용 확인 불가 (외부 서비스 영역, 대시보드 접근 필요)
 - **Vercel Hobby 플랜 서버리스 함수 실행 시간 한도(10초/요청)와의 관계** — 실제 호출은 12.6초 소요, 성공했으나 Hobby 한도와의 관계는 확인 불가
-- **공개 저장소 이력에 비공개 정보가 포함되었는지** — 이 후보 폴더는 새로 구성되었으며, 기존 `git log` 이력은 없음 (메인 프로젝트 `main` 브랜치 커밋 0건)
+- **공개 저장소 이력에 비공개 정보가 포함되었는지** — 이 후보 폴더는 2개 커밋으로 구성됨: 7a8542f(초기 커밋, frontend/dist/demo/ 포함), b2d6161(demo/ 디렉터리 제거). 최초 커밋의 데모 파일은 Production 웹사이트에서 제공되는 파일과 바이트 수 및 SHA-256 기준 동일함을 확인했으나, 해당 자료의 재배포 권한은 확인되지 않았습니다.
 
 ## 외부 이미지 자산
 
@@ -121,4 +127,8 @@ Pexels 라이선스에 따라 개인·상업용 무료로 사용할 수 있으�
 
 ## 데이터
 
-이 저장소에는 실제 선박 설계 자료(PDF, Excel), 분석 결과, 보고서, API 키, 환경 변수 값이 **포함되지 않습니다**. 로컬 실행을 위해서는 사용자가 자신의 선박 자료와 Solar API 키를 준비해야 합니다.
+이 저장소에는 API 키, 환경 변수 값, 비공개 설계보고서, 분석 산출물, 제3자 라이선스 미확정 자료는 **포함되지 않습니다**.
+
+프론트엔드 빌드 산출물(`frontend/dist/`)이 포함되어 있습니다. 체험용 데모 파일(`frontend/dist/demo/`)은 최초 커밋에 포함되었으나 최신 커밋에서 제거되었습니다. Production 환경에서는 Vercel 정적 파일 서빙을 통해 `/demo/` 경로로 체험용 자료가 제공되지만, 공개 저장소에는 해당 파일이 포함되어 있지 않습니다. 로컬 실행 시 체험용 자료를 사용하려면 사용자가 직접 체험자료를 업로드해야 합니다.
+
+로컬에서 프론트엔드를 실행하면 `frontend/dist/`의 정적 파일이 서빙됩니다. 빌드 산출물을 재생성하려면 `frontend/`에서 `npm install` 후 `npm run build`를 실행하세요. 공개 후보에서는 package-lock.json을 제거하고 npm install로 빌드했습니다. 원본 package-lock.json은 Node.js v24 환경에서 npm ci 실패(tsconfig-paths 및 rollup 네이티브 모듈 로딩 문제)로 사용할 수 없었습니다. Node.js 버전에 따라 빌드 스크립트 호환성 문제가 있을 수 있습니다.
