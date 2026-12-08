@@ -23,17 +23,18 @@ import os
 import json
 import re
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any
 from decimal import Decimal
 
-from app.models import (
+from ..models import (
     ParsedTank,
     MatchPair,
 )
 
-from app.matching.matching_orchestrator import _sides_are_opposite
-from app.matching.rule_matcher import _normalize_tank_number
+from .matching_orchestrator import _sides_are_opposite
+from .rule_matcher import _normalize_tank_number
 
 logger = logging.getLogger(__name__)
 
@@ -184,9 +185,40 @@ class SolarApiClient:
     base_url: str = "https://api.upstage.ai/v1/solar/pro-4"
     timeout_seconds: int = 30
     max_retries: int = 2
-    
+    solar_disabled: bool = field(default=False, repr=False)
+    daily_limit: int = field(default=0, repr=False)  # 0 = 제한 없음
+    max_total_tokens: int = field(default=0, repr=False)  # 0 = 제한 없음
+    max_retries_enforced: int = field(default=0, repr=False)  # 0 = max_retries 사용
+
+    _analysis_cache: dict[str, tuple[float, dict[str, Any]]] = field(
+        default_factory=dict, repr=False, init=False
+    )
+    _usage_limiter: SolarUsageLimiter | None = field(
+        default=None, repr=False, init=False
+    )
+
     def __post_init__(self):
         self.api_key = os.environ.get("SOLAR_API_KEY", self.api_key)
+        self.solar_disabled = (
+            os.environ.get("SOLAR_DISABLED", "").strip().lower() in ("1", "true", "yes")
+        )
+        try:
+            self.daily_limit = int(os.environ.get("SOLAR_DAILY_LIMIT", "0") or "0")
+        except (ValueError, TypeError):
+            self.daily_limit = 0
+        try:
+            self.max_total_tokens = int(os.environ.get("SOLAR_MAX_TOTAL_TOKENS", "0") or "0")
+        except (ValueError, TypeError):
+            self.max_total_tokens = 0
+        try:
+            self.max_retries_enforced = int(os.environ.get("SOLAR_MAX_RETRIES", "") or "")
+        except (ValueError, TypeError):
+            self.max_retries_enforced = 0
+        self._usage_limiter = SolarUsageLimiter(
+            daily_limit=self.daily_limit,
+            max_total_tokens=self.max_total_tokens,
+            max_retries=self.max_retries if self.max_retries_enforced == 0 else self.max_retries_enforced,
+        )
 
     def analyze_candidates(
         self,
@@ -211,7 +243,21 @@ class SolarApiClient:
             logger.warning("Solar API 키가 설정되지 않아 의미 분석을 건너뜁니다.")
             return None, {}, {
                 "attempted": 0, "successful": 0, "total_elapsed_ms": 0.0,
-                "http_statuses": [], "error_types": []
+                "http_statuses": [], "error_types": [],
+            }
+
+        # 동일 분석 입력 캐시 확인 (중복 호출 방지 — 단일 인스턴스 내)
+        cache_key = self._cache_key_analyze(candidate_pairs)
+        cached = self._check_cache(cache_key)
+        if cached is not None:
+            logger.info(f"Solar 분석 캐시 히트 (키: {cache_key[:16]}...) — 중복 호출 방지")
+            return [], {}, {
+                "attempted": 0,
+                "successful": 0,
+                "total_elapsed_ms": cached.get("total_elapsed_ms", 0.0),
+                "http_statuses": [],
+                "error_types": [],
+                "_cache_hit": True,
             }
 
         if not candidate_pairs:
@@ -263,6 +309,21 @@ class SolarApiClient:
             "http_statuses": http_statuses,
             "error_types": error_types,
         }
+
+        # 배치 완료 후 결과 캐싱 및 사용량 기록
+        if all_results:
+            approx_input_tokens = max(1, len(candidate_pairs) * 700 + 3000)
+            approx_output_tokens = max(1, len(all_results) * 400)
+            self._store_cache(
+                cache_key,
+                {
+                    "analysis_results": all_results,
+                    "id_map": dict(all_id_maps),
+                    "total_elapsed_ms": total_elapsed_ms,
+                },
+            )
+            self._record_usage(approx_input_tokens, approx_output_tokens, total_elapsed_ms)
+
         return all_results, all_id_maps, aggregated_stats
 
     def _call_solar_api(
@@ -438,6 +499,14 @@ Excel 탱크: {excel_tank.name} (코드: {excel_tank.code or '없음'}, Category
             call_stats는 인플레이스 갱신된다.
         """
 
+        if not self.is_available():
+            logger.warning("Solar API 비활성화 또는 키 미설정으로 공학적 검토 호출을 건너뜁니다.")
+            call_stats["http_calls_attempted"] = 0
+            call_stats["http_calls_successful"] = 0
+            call_stats["total_elapsed_ms"] = 0
+            call_stats["error_type"] = "not_available"
+            return None
+
         import json
         import urllib.request
         import urllib.error
@@ -485,6 +554,20 @@ Excel 탱크: {excel_tank.name} (코드: {excel_tank.code or '없음'}, Category
                 call_stats["http_calls_successful"] = 1
                 call_stats["total_elapsed_ms"] = elapsed_ms
                 call_stats["error_type"] = None
+
+                # 결과 캐싱 및 사용량 기록
+                review_cache_key = self._cache_key_review(prompt, upload_id)
+                self._store_cache(
+                    review_cache_key,
+                    {
+                        "result": result,
+                        "total_elapsed_ms": elapsed_ms,
+                    },
+                )
+                approx_input_tokens = max(1, len(prompt) // 4)
+                approx_output_tokens = max(1, len(json.dumps(result).encode("utf-8")) // 4)
+                self._record_usage(approx_input_tokens, approx_output_tokens, elapsed_ms)
+
                 return result
 
         except urllib.error.HTTPError as e:
@@ -539,17 +622,137 @@ Excel 탱크: {excel_tank.name} (코드: {excel_tank.code or '없음'}, Category
 
     def _normalize_tank_number(self, name: str) -> int | None:
         """탱크 이름에서 번호 추출. rule_matcher 동일 함수에 위임."""
-        from app.matching.rule_matcher import _normalize_tank_number
+        from .rule_matcher import _normalize_tank_number
         return _normalize_tank_number(name)
 
     def _get_abbreviation_meanings(self, name: str) -> list[str] | None:
         """탱크 이름에서 약어 의미 목록 추출. rule_matcher 동일 함수에 위임."""
-        from app.matching.rule_matcher import _get_abbreviation_meanings
+        from .rule_matcher import _get_abbreviation_meanings
         return _get_abbreviation_meanings(name)
 
     def is_available(self) -> bool:
         """API 사용 가능 여부 확인."""
+        if self.solar_disabled:
+            return False
         return self.api_key is not None and len(self.api_key) > 0
+
+    # ------------------------------------------------------------------
+    # 캐시 및 비용 보호 헬퍼
+    # ------------------------------------------------------------------
+
+    def _cache_key_analyze(self, candidate_pairs: list[tuple[str, str, list[dict[str, Any]]]]) -> str:
+        """동일 분석 입력 식별용 키 (후보 쌍 구조 기반)."""
+        parts: list[str] = []
+        for pdf_id, excel_id, evidence in candidate_pairs:
+            evidence_str = ";".join(
+                f"{e.get('source','')}:{e.get('field','')}:{e.get('value','')}"
+                for e in (evidence or [])
+            )
+            parts.append(f"{pdf_id}|{excel_id}|{evidence_str}")
+        import hashlib
+        return hashlib.sha256("".join(parts).encode()).hexdigest()
+
+    def _cache_key_review(self, prompt: str, upload_id: str) -> str:
+        """공학적 검토 입력 식별용 키."""
+        import hashlib
+        combined = f"{upload_id}|{hashlib.sha256(prompt.encode()).hexdigest()}"
+        return hashlib.sha256(combined.encode()).hexdigest()
+
+    def _check_cache(self, key: str, ttl_seconds: int = 60) -> dict[str, Any] | None:
+        """LRU 분석 캐시 조회. TTL 경과 항목은 자동 제거."""
+        if not hasattr(self, '_analysis_cache') or not self._analysis_cache:
+            return None
+        now = time.time() if hasattr(time, 'time') else 0.0
+        if key in self._analysis_cache:
+            ts, value = self._analysis_cache[key]
+            if now - ts < ttl_seconds:
+                return value
+            del self._analysis_cache[key]
+        return None
+
+    def _store_cache(self, key: str, value: dict[str, Any]) -> None:
+        """분석 결과 캐시 저장 (최대 100개 유지)."""
+        if not hasattr(self, '_analysis_cache'):
+            return
+        if len(self._analysis_cache) >= 100:
+            # 가장 오래된 항목 제거 (LRU 근사)
+            oldest_key = min(self._analysis_cache, key=lambda k: self._analysis_cache[k][0])
+            del self._analysis_cache[oldest_key]
+        import time as _t
+        self._analysis_cache[key] = (_t.time(), value)
+
+    def _enforce_limit(self) -> None:
+        """SolarUsageLimiter로 현재 호출 허용 여부 확인."""
+        if self._usage_limiter is not None:
+            self._usage_limiter.check()
+
+    def _record_usage(self, input_tokens: int, output_tokens: int, elapsed_ms: float) -> None:
+        """SolarUsageLimiter에 호출 기록."""
+        if self._usage_limiter is not None:
+            self._usage_limiter.record(input_tokens, output_tokens, elapsed_ms)
+
+
+class SolarUsageLimiter:
+    """
+    Solar Pro 4 API 일일 사용량 제한 관리.
+
+    단일 서버 인스턴스 내 인메모리 기반 제한. 여러 서버리스 인스턴스에서
+    동시 실행될 경우 인스턴스 간 카운트가 공유되지 않으므로, 서비스 전체
+    완전한 제한에는 Vercel KV / Upstash Redis 등 외부 영속 저장소와 원자적
+    카운터(incr 등)가 필요하다. 현재 이 클래스는 단일 인스턴스 내 방어용이다.
+    """
+
+    _daily_count: dict[int, int] = {}
+    _daily_total_tokens: dict[int, int] = {}
+    _last_reset_day: dict[int, int] = {}
+
+    def __init__(
+        self,
+        daily_limit: int = 0,
+        max_total_tokens: int = 0,
+        max_retries: int = 0,
+    ):
+        self.daily_limit = daily_limit          # 0 = 제한 없음
+        self.max_total_tokens = max_total_tokens  # 0 = 제한 없음
+        self.max_retries = max_retries          # 0 = 무제한
+
+    def _today_key(self) -> str:
+        import datetime
+        return str(datetime.datetime.utcnow().date())
+
+    def _reset_if_new_day(self, day_key: str) -> None:
+        if self._last_reset_day.get(id(self)) != day_key:
+            self._daily_count.clear()
+            self._daily_total_tokens.clear()
+            self._last_reset_day[id(self)] = day_key
+
+    def check(self) -> None:
+        """현재 호출 허용 여부 확인. 한도 초과 시 RuntimeError 발생."""
+        import datetime
+        day_key = str(datetime.datetime.utcnow().date())
+        self._reset_if_new_day(day_key)
+        today_calls = self._daily_count.get(id(self), 0)
+        if self.daily_limit > 0 and today_calls >= self.daily_limit:
+            raise RuntimeError(
+                f"Solar API 일일 호출 한도({self.daily_limit}회) 초과. "
+                "Solar Pro 4 API 키 설정 및 한도 조정 필요."
+            )
+        today_tokens = self._daily_total_tokens.get(id(self), 0)
+        if self.max_total_tokens > 0 and today_tokens >= self.max_total_tokens:
+            raise RuntimeError(
+                f"Solar API 일일 토큰 한도({self.max_total_tokens}토큰) 초과."
+            )
+
+    def record(self, input_tokens: int, output_tokens: int, elapsed_ms: float) -> None:
+        """호출 완료 후 사용량 기록."""
+        import datetime
+        day_key = str(datetime.datetime.utcnow().date())
+        self._reset_if_new_day(day_key)
+        self._daily_count[id(self)] = self._daily_count.get(id(self), 0) + 1
+        total = input_tokens + output_tokens
+        self._daily_total_tokens[id(self)] = (
+            self._daily_total_tokens.get(id(self), 0) + total
+        )
 
 
 @dataclass
@@ -570,7 +773,7 @@ class SemanticAnalysisResult:
         """분석 결과를 MatchPair로 변환."""
         evidence = []
         for info in self.identification_info:
-            from app.matching.rule_matcher import SemanticEvidence
+            from .rule_matcher import SemanticEvidence
             evidence.append(SemanticEvidence(
                 evidence_type=info.get("field", "semantic"),
                 description=info.get("description", ""),
@@ -653,12 +856,12 @@ class SemanticMatcher:
     
     def _get_abbreviation_meanings(self, name: str) -> list[str] | None:
         """탱크명에서 약어 의미 목록 추출."""
-        from app.matching.rule_matcher import _get_abbreviation_meanings
+        from .rule_matcher import _get_abbreviation_meanings
         return _get_abbreviation_meanings(name)
 
     def _normalize_tank_number(self, name: str) -> int | None:
         """탱크명에서 탱크 번호 추출."""
-        from app.matching.rule_matcher import _normalize_tank_number
+        from .rule_matcher import _normalize_tank_number
         return _normalize_tank_number(name)
     
     def validate_ai_response(

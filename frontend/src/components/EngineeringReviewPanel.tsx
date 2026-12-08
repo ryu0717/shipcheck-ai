@@ -10,6 +10,7 @@ interface EngineeringReviewPanelProps {
     error: string | null
     generated: boolean
     snapshotId: string
+    status?: string
   } | null
   snapshotId: string
   onGenerateReview: () => void
@@ -27,7 +28,9 @@ export default function EngineeringReviewPanel({
   onGenerateReview,
 }: EngineeringReviewPanelProps) {
   const isStale = reviewState && reviewState.snapshotId !== snapshotId
-  const canGenerate = !reviewState?.loading && !reviewState?.result && !reviewState?.generated && !isStale
+  const isApiNotAvailable = reviewState?.result?.status === 'api_not_available'
+  const isCallFailed = reviewState?.result?.status === 'call_failed'
+  const canGenerate = !reviewState?.loading && !reviewState?.result && !reviewState?.generated && !isStale && !isApiNotAvailable
   const canRetry = reviewState?.error && !reviewState?.loading
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
@@ -226,6 +229,22 @@ export default function EngineeringReviewPanel({
       {/* 검토 대상 없음 (생성 완료했으나 대상 없음) */}
       {!reviewState?.loading && !reviewState?.result && reviewState?.generated && !isStale && (
         <p className="ai-note">검토 대상이 없습니다. 기준 초과, 매칭 보류, 중복 검토 항목이 없습니다.</p>
+      )}
+
+      {/* API 사용 불가 안내 */}
+      {isApiNotAvailable && reviewState.result && (
+        <div className="ai-review-unavailable">
+          <p className="ai-status-text">{reviewState.result.limitations?.[0] || 'Solar Pro 4 API 키가 설정되어 있지 않습니다. AI 공학적 검토를 사용할 수 없습니다.'}</p>
+          <p className="ai-note">관리자가 Vercel 프로젝트 환경 변수에 SOLAR_API_KEY를 설정하면 AI 검토 기능을 사용할 수 있습니다. 기존 규칙 기반 분석 결과와 보고서 생성은 정상적으로 이용할 수 있습니다.</p>
+        </div>
+      )}
+
+      {/* 호출 실패 안내 */}
+      {isCallFailed && !reviewState?.loading && (
+        <div className="ai-review-error">
+          <p className="ai-error-text">AI 검토 의견 생성 중 오류가 발생했습니다: {reviewState.error}</p>
+          <button className="btn-secondary" onClick={onGenerateReview} disabled={loading}>다시 시도</button>
+        </div>
       )}
 
       {/* 생성 버튼 */}

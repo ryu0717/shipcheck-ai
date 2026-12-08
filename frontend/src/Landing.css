@@ -547,6 +547,106 @@ html body .landing {
   margin-bottom: 0 !important;
 }
 
+/* ---- 체험용 설계 자료 ---- */
+.landing-demo-section {
+  background: #f0f6fa !important;
+  border: 1px solid #D9E1EA !important;
+  border-radius: 12px !important;
+  padding: 18px 20px !important;
+  margin-bottom: 18px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.landing-demo-header {
+  margin-bottom: 14px !important;
+}
+
+.landing-demo-title {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #16365C !important;
+  margin: 0 0 6px 0 !important;
+}
+
+.landing-demo-desc {
+  font-size: 13px !important;
+  color: #6b7885 !important;
+  margin: 0 !important;
+  line-height: 1.5 !important;
+}
+
+.landing-demo-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+
+.landing-demo-load-btn {
+  padding: 9px 18px !important;
+  background: #16365C !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: background 0.15s !important;
+  font-family: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.landing-demo-load-btn:hover:not(:disabled) {
+  background: #1d4ed8 !important;
+}
+
+.landing-demo-load-btn:disabled {
+  background: #9ca3af !important;
+  cursor: not-allowed !important;
+}
+
+.landing-demo-links {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+}
+
+.landing-demo-download {
+  color: #2563EB !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+  padding: 6px 12px !important;
+  border: 1px solid #2563EB !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  transition: background 0.15s !important;
+}
+
+.landing-demo-download:hover {
+  background: #eff6ff !important;
+}
+
+.landing-demo-sep {
+  color: #9CA3AF !important;
+}
+
+.landing-demo-error {
+  padding: 8px 12px !important;
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #FCA5A5 !important;
+  border-radius: 6px !important;
+  font-size: 12.5px !important;
+  margin-top: 10px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
 /* ---- 반응형 ---- */
 
 /* 900px 이하: 텍스트 위 + 사진 아래 stacking, 사진 배너 경계까지 */
@@ -693,4 +793,161 @@ html body .landing {
     padding: 12px 16px !important;
     font-size: 13px !important;
   }
+}
+
+/* ---- 허용오차 도움말 (추가) ---- */
+.tol-help-text {
+  font-size: 11px !important;
+  color: #6b7885 !important;
+  line-height: 1.5 !important;
+  margin-top: 4px !important;
+  margin-bottom: 8px !important;
+}
+
+.tolerance-common-help {
+  font-size: 11px !important;
+  color: #9CA3AF !important;
+  line-height: 1.6 !important;
+  margin-top: 10px !important;
+  padding: 8px 10px !important;
+  background: #f8fafc !important;
+  border-radius: 6px !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+.tolerance-disclaimer {
+  color: #6b7885 !important;
+  font-style: italic !important;
+}
+
+/* ---- 규정 참고 허용오차 프리셋 ---- */
+.landing-presets {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.landing-presets-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #16365C !important;
+  white-space: nowrap !important;
+}
+
+.landing-presets-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.landing-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: #ffffff;
+  border: 1px solid #D9E1EA;
+  border-radius: 6px;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: #6b7885 !important;
+  cursor: pointer !important;
+  transition: all 0.12s !important;
+  font-family: inherit !important;
+}
+
+.landing-preset-btn:hover {
+  border-color: #2563EB !important;
+  color: #16365C !important;
+  background: #eff6ff !important;
+}
+
+.landing-preset-active {
+  border-color: #2563EB !important;
+  background: #eff6ff !important;
+  color: #16365C !important;
+  font-weight: 600 !important;
+}
+
+.landing-preset-check {
+  font-size: 11px !important;
+  color: #2563EB !important;
+  font-weight: 700 !important;
+}
+
+.landing-presets-note {
+  font-size: 10.5px !important;
+  color: #9CA3AF !important;
+  line-height: 1.4 !important;
+  margin-top: 6px !important;
+  padding-top: 6px !important;
+  border-top: 1px solid #E2E8F0 !important;
+  width: 100%;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+/* AnalysisResult 컴포넌트 내 프리셋 */
+.threshold-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.threshold-presets-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #6b7885 !important;
+  margin-right: 4px !important;
+}
+
+.threshold-presets-list {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.threshold-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  background: #ffffff;
+  border: 1px solid #D9E1EA;
+  border-radius: 4px;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: #6b7885 !important;
+  cursor: pointer !important;
+  transition: all 0.12s !important;
+  font-family: inherit !important;
+}
+
+.threshold-preset-btn:hover {
+  border-color: #2563EB !important;
+  color: #16365C !important;
+}
+
+.threshold-preset-active {
+  border-color: #2563EB !important;
+  background: #eff6ff !important;
+  color: #16365C !important;
+  font-weight: 600 !important;
+}
+
+.threshold-preset-check {
+  font-size: 10px !important;
+  color: #2563EB !important;
+  font-weight: 700 !important;
 }

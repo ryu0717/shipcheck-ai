@@ -3,6 +3,7 @@ import type { AnalysisData, EngineeringReviewResponse } from '../api/api'
 import DetailPanel from './DetailPanel'
 import EngineeringReviewPanel from './EngineeringReviewPanel'
 import MatchingManagement from './MatchingManagement'
+import { TOLERANCE_PRESETS } from '../tolerance-presets'
 
 interface Props {
   data: AnalysisData
@@ -12,9 +13,11 @@ interface Props {
   onNewAnalysis: () => void
   loading: boolean
   loadingMessage: string
-  absThreshold: number | null
-  relThreshold: number | null
+  absThreshold: string
+  relThreshold: string
+  thresholdPreset: string
   onThresholdChange: (abs: string, rel: string) => void
+  onApplyPreset: (presetId: string) => void
   onMatchAction: (
     action: 'unmatch' | 'confirm' | 'reassign' | 'hold' | 'none',
     pdfId: string,
@@ -84,7 +87,9 @@ export default function AnalysisResult({
   loadingMessage,
   absThreshold,
   relThreshold,
+  thresholdPreset,
   onThresholdChange,
+  onApplyPreset,
   onMatchAction,
   onUndo,
   onSelectedChange,
@@ -176,7 +181,6 @@ export default function AnalysisResult({
   const aboveCount = summary?.above_threshold_count || 0
 
   const handleRecalculate = () => {
-    console.log('[handleRecalculate] called, selectedComparison:', selectedComparison ? 'present' : 'null')
     onRecalculate()
     if (selectedComparison) {
       const pdfId = selectedComparison.pdf_internal_id
@@ -244,24 +248,26 @@ export default function AnalysisResult({
               <label>
                 절대 (m³):
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   step="0.001"
-                  value={absThreshold != null ? absThreshold : ''}
-                  onChange={(e) => onThresholdChange(e.target.value, String(relThreshold ?? ''))}
+                  value={absThreshold}
+                  onChange={(e) => onThresholdChange(e.target.value, relThreshold)}
                   placeholder="기준 미설정"
                 />
-                {absThreshold == null && <span className="threshold-hint">기준 미설정</span>}
+                {absThreshold === '' && <span className="threshold-hint">기준 미설정</span>}
               </label>
               <label>
                 상대 (%):
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   step="0.1"
-                  value={relThreshold != null ? relThreshold : ''}
-                  onChange={(e) => onThresholdChange(String(absThreshold ?? ''), e.target.value)}
+                  value={relThreshold}
+                  onChange={(e) => onThresholdChange(absThreshold, e.target.value)}
                   placeholder="기준 미설정"
                 />
-                {relThreshold == null && <span className="threshold-hint">기준 미설정</span>}
+                {relThreshold === '' && <span className="threshold-hint">기준 미설정</span>}
               </label>
               <button
                 className="btn-apply-threshold"
@@ -270,6 +276,22 @@ export default function AnalysisResult({
               >
                 {loading ? (loadingMessage || '재계산 중...') : '기준 적용'}
               </button>
+              <div className="threshold-presets">
+                <div className="threshold-presets-label">기준 선택:</div>
+                <div className="threshold-presets-list">
+                  {TOLERANCE_PRESETS.map(preset => (
+                    <button
+                      key={preset.id}
+                      className={`threshold-preset-btn ${thresholdPreset === preset.id ? 'threshold-preset-active' : ''}`}
+                      onClick={() => onApplyPreset(preset.id)}
+                      title={preset.source}
+                    >
+                      <span className="threshold-preset-name">{preset.label}</span>
+                      {thresholdPreset === preset.id && <span className="threshold-preset-check">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>

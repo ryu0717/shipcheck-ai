@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useMemo } from 'react'
 import AnalysisResult from './components/AnalysisResult'
 import { analyze, recalculate, downloadExcel, downloadPdf, engineeringReview } from './api/api'
 import type { AnalysisData, EngineeringReviewResponse } from './api/api'
+import { TOLERANCE_PRESETS, isValidThresholdInput } from './tolerance-presets'
 import Landing from './Landing'
 
 type TabType = 'dashboard' | 'upload' | 'all' | 'review' | 'matching' | 'ai' | 'report'
@@ -22,8 +23,9 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [loadingMessage, setLoadingMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [absThreshold, setAbsThreshold] = useState<number | null>(null)
-  const [relThreshold, setRelThreshold] = useState<number | null>(null)
+  const [absThreshold, setAbsThreshold] = useState<string>('')
+  const [relThreshold, setRelThreshold] = useState<string>('')
+  const [thresholdPreset, setThresholdPreset] = useState<string>('custom')
   const [activeTab, setActiveTab] = useState<TabType>('upload')
   const [reviewState, setReviewState] = useState<{
     loading: boolean
@@ -74,11 +76,28 @@ export default function App() {
 
   const handleAnalyze = useCallback(
     async (cpFile: File, amFile: File) => {
+      // 프리셋은 이미 유효한 값으로 간주, 직접 입력은 검증
+      const absRaw = absThreshold
+      const relRaw = relThreshold
+
+      // 유효성 검사: 빈칸, 0, 음수, Infinity, NaN, 잘못된 문자열 차단
+      if (absRaw) {
+        const absCheck = isValidThresholdInput(absRaw)
+        if (!absCheck.ok) { setError(`절대 허용오차: ${absCheck.error}`); return }
+      }
+      if (relRaw) {
+        const relCheck = isValidThresholdInput(relRaw)
+        if (!relCheck.ok) { setError(`상대 허용오차: ${relCheck.error}`); return }
+      }
+
+      const absNum = absRaw ? (isNaN(parseFloat(absRaw)) ? null : parseFloat(absRaw)) : null
+      const relNum = relRaw ? (isNaN(parseFloat(relRaw)) ? null : parseFloat(relRaw)) : null
+
       setLoading(true)
       setLoadingMessage('설계자료를 파싱하고 탱크를 식별하는 중...')
       setError(null)
       try {
-        const data = await analyze(cpFile, amFile, absThreshold, relThreshold)
+        const data = await analyze(cpFile, amFile, absNum, relNum)
         setAnalysisData(data)
         navigateToTab('dashboard')
         setLoadingMessage('')
@@ -93,11 +112,21 @@ export default function App() {
   )
 
   const handleRecalculate = useCallback(async () => {
-    console.log('[App.tsx handleRecalculate] called')
     if (!analysisData) return
-    const inputs = document.querySelectorAll<HTMLInputElement>('.threshold-inputs input[type="number"]')
+    const inputs = document.querySelectorAll<HTMLInputElement>('.threshold-inputs input[type="text"]')
     const absValue = inputs.length > 0 ? inputs[0].value : ''
     const relValue = inputs.length > 1 ? inputs[1].value : ''
+
+    // 유효성 검사
+    if (absValue) {
+      const absCheck = isValidThresholdInput(absValue)
+      if (!absCheck.ok) { setError(`절대 허용오차: ${absCheck.error}`); return }
+    }
+    if (relValue) {
+      const relCheck = isValidThresholdInput(relValue)
+      if (!relCheck.ok) { setError(`상대 허용오차: ${relCheck.error}`); return }
+    }
+
     const apiData: AnalysisData = {
       ...analysisData,
       comparison: {
@@ -155,11 +184,20 @@ export default function App() {
 
   const handleThresholdChange = useCallback(
     (abs: string, rel: string) => {
-      setAbsThreshold(abs ? parseFloat(abs) : null)
-      setRelThreshold(rel ? parseFloat(rel) : null)
+      setAbsThreshold(abs)
+      setRelThreshold(rel)
+      setThresholdPreset('custom')
     },
     [],
   )
+
+  const applyPreset = useCallback((presetId: string) => {
+    const preset = TOLERANCE_PRESETS.find(p => p.id === presetId)
+    if (!preset) return
+    setAbsThreshold(preset.abs)
+    setRelThreshold(preset.rel)
+    setThresholdPreset(presetId)
+  }, [])
 
   const handleNewAnalysis = useCallback(() => {
     if (analysisData && !window.confirm('기존 분석 결과가 삭제됩니다. 새 분석을 시작하시겠습니까?')) {
@@ -168,8 +206,8 @@ export default function App() {
     setAnalysisData(null)
     navigateToTab('upload')
     setError(null)
-    setAbsThreshold(null)
-    setRelThreshold(null)
+    setAbsThreshold('')
+    setRelThreshold('')
   }, [analysisData])
 
   const handleGenerateReview = useCallback(async () => {
@@ -181,11 +219,12 @@ export default function App() {
       const result = await engineeringReview(analysisData,
         applied?.user_abs_threshold == null ? null : Number(applied.user_abs_threshold),
         applied?.user_rel_threshold == null ? null : Number(applied.user_rel_threshold))
-      const completed = ['success', 'partial_success', 'no_targets'].includes(result.status ?? '')
+      const hasValidReview = ['success', 'partial_success'].includes(result.status ?? '')
+      const completed = ['success', 'partial_success', 'no_targets', 'api_not_available', 'call_failed', 'response_validation_failed'].includes(result.status ?? '')
       setReviewState(prev => prev?.snapshotId === currentSnapshotId && prev.loading
         ? { loading: false, result: completed ? result : null,
-            error: completed ? null : (result.summary || 'AI 검토에 실패했습니다.'),
-            generated: completed, snapshotId: currentSnapshotId } : prev)
+            error: completed && result.status !== 'api_not_available' ? null : (result.limitations?.[0] || result.summary || 'AI 검토에 실패했습니다.'),
+            generated: hasValidReview, snapshotId: currentSnapshotId, status: result.status } : prev)
     } catch (e: any) {
       setReviewState(prev => prev?.snapshotId === currentSnapshotId && prev.loading
         ? { loading: false, result: null, error: e?.message || String(e), generated: false, snapshotId: currentSnapshotId } : prev)
@@ -547,7 +586,9 @@ export default function App() {
                 error={error}
                 absThreshold={absThreshold}
                 relThreshold={relThreshold}
+                thresholdPreset={thresholdPreset}
                 onThresholdChange={handleThresholdChange}
+                onApplyPreset={applyPreset}
                 onReturnToResults={() => {}}
               />
             </div>
@@ -562,7 +603,9 @@ export default function App() {
                 error={error}
                 absThreshold={absThreshold}
                 relThreshold={relThreshold}
+                thresholdPreset={thresholdPreset}
                 onThresholdChange={handleThresholdChange}
+                onApplyPreset={applyPreset}
                 onReturnToResults={() => navigateToTab('dashboard')}
               />
             </div>
@@ -785,7 +828,9 @@ export default function App() {
               loadingMessage={loadingMessage}
               absThreshold={absThreshold}
               relThreshold={relThreshold}
+              thresholdPreset={thresholdPreset}
               onThresholdChange={handleThresholdChange}
+              onApplyPreset={applyPreset}
               onMatchAction={handleMatchAction}
               onUndo={handleUndo}
               onSelectedChange={() => {}}

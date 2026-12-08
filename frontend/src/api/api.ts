@@ -1,4 +1,4 @@
-const API_BASE = '/api'
+const API_BASE = 'https://shipcheck-ai.vercel.app/api'
 
 export interface MatchEvidence {
   evidence_type?: string

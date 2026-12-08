@@ -7,6 +7,7 @@ mock 클라이언트를 사용한 테스트를 제공합니다.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -25,6 +26,8 @@ from app.matching.semantic_matcher import (
 from app.matching.matching_orchestrator import MatchingOrchestrator
 from app.matching.rule_matcher import MatchPair, MatchEvidence
 from app.models import ParsedTank, TankSourceInfo, FrameRange
+
+logger = logging.getLogger(__name__)
 
 
 def make_tank(
@@ -72,6 +75,8 @@ class MockSolarApiClient(SolarApiClient):
         self.invalid_json = invalid_json
         # mock 모드에서는 API 키가 없어도 사용 가능한 것으로 간주
         self._mock_available = True
+        # 테스트용: 캐시 헬퍼 우회 방지, 요청 수 추적용 필드
+        self._request_count = 0
 
     def is_available(self) -> bool:
         return self._mock_available
@@ -84,41 +89,80 @@ class MockSolarApiClient(SolarApiClient):
     ) -> dict[str, Any] | None:
         """Mock API 호출. 실제 generate_review와 동일한 반환 계약을 따른다."""
         import time as _time
-        call_start = _time.time()
 
         if self.should_fail:
             raise RuntimeError("모의 API 호출 실패")
+
+        # 캐시 확인 (부모 클래스와 동일한 로직)
+        review_cache_key = self._cache_key_review(prompt, upload_id)
+        cached_review = self._check_cache(review_cache_key)
+        if cached_review is not None:
+            cached_result = cached_review.get("result")
+            if cached_result is not None:
+                logger.info(f"Solar 공학적 검토 캐시 히트 (키: {review_cache_key[:16]}...) — 이전 결과 재사용")
+                call_stats["http_calls_attempted"] = 0
+                call_stats["http_calls_successful"] = 0
+                call_stats["total_elapsed_ms"] = cached_review.get("total_elapsed_ms", 0)
+                call_stats["error_type"] = None
+                return cached_result
+
+        # 캐시 미스 → 실제 mock 로직 실행
+        elapsed_ms = (_time.time() - _time.time()) * 1000  # 0에 가까운 값
+        call_start = _time.time()
+
+        if self.invalid_json:
+            call_stats["http_calls_attempted"] = 1
+            call_stats["http_calls_successful"] = 0
+            call_stats["total_elapsed_ms"] = 0
+            call_stats["error_type"] = "json_error"
+            return None
+
+        if self.mock_response is not None:
+            result = self.mock_response
+        else:
+            # 서버가 실제 자료에서 생성한 검토 대상만 사용한다.
+            try:
+                payload = json.loads(prompt.split("검토 자료 (JSON):\n", 1)[1])
+                allowed = payload["allowed_finding_ids"]
+                result = {
+                    "summary": "모의 검토 요약",
+                    "findings": [
+                        {
+                            "finding_id": finding_id,
+                            "category": category,
+                            "severity_assessment": "unknown",
+                            "explanation": "모의 검토 의견",
+                            "possible_causes": ["모의 원인 1"],
+                            "verification_steps": ["모의 확인 단계 1"],
+                        }
+                        for finding_id, category in allowed.items()
+                    ],
+                    "limitations": [],
+                }
+            except (IndexError, KeyError):
+                result = {
+                    "summary": "모의 검토 요약",
+                    "findings": [],
+                    "limitations": [],
+                }
 
         elapsed_ms = (_time.time() - call_start) * 1000
         call_stats["http_calls_attempted"] = 1
         call_stats["http_calls_successful"] = 1
         call_stats["http_status"] = 200
         call_stats["elapsed_ms"] = elapsed_ms
+        call_stats["error_type"] = None
 
-        if self.invalid_json:
-            return None
+        # 결과 캐싱
+        self._store_cache(
+            review_cache_key,
+            {
+                "result": result,
+                "total_elapsed_ms": elapsed_ms,
+            },
+        )
 
-        if self.mock_response is not None:
-            return self.mock_response
-
-        # 서버가 실제 자료에서 생성한 검토 대상만 사용한다.
-        payload = json.loads(prompt.split("검토 자료 (JSON):\n", 1)[1])
-        allowed = payload["allowed_finding_ids"]
-        return {
-            "summary": "모의 검토 요약",
-            "findings": [
-                {
-                    "finding_id": finding_id,
-                    "category": category,
-                    "severity_assessment": "unknown",
-                    "explanation": "모의 검토 의견",
-                    "possible_causes": ["모의 원인 1"],
-                    "verification_steps": ["모의 확인 단계 1"],
-                }
-                for finding_id, category in allowed.items()
-            ],
-            "limitations": [],
-        }
+        return result
 
     def _call_solar_api(
         self,
@@ -463,6 +507,8 @@ class PayloadCapturingMockSolarApiClient(SolarApiClient):
         self.invalid_json = invalid_json
         self._mock_available = True
         self.captured_payloads: list[str] = []
+        # 테스트용: 요청 수 추적용 필드
+        self._request_count = 0
 
     def is_available(self) -> bool:
         return self._mock_available

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import './Landing.css'
+import { TOLERANCE_PRESETS } from './tolerance-presets'
 
 interface Props {
   analysisData: any | null
@@ -7,9 +8,11 @@ interface Props {
   loading: boolean
   loadingMessage: string
   error: string | null
-  absThreshold: number | null
-  relThreshold: number | null
+  absThreshold: string
+  relThreshold: string
+  thresholdPreset: string
   onThresholdChange: (abs: string, rel: string) => void
+  onApplyPreset: (presetId: string) => void
   onReturnToResults: () => void
 }
 
@@ -19,7 +22,7 @@ function formatSize(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
 }
 
-export default function Landing({ analysisData, onAnalyze, loading, loadingMessage, error, absThreshold, relThreshold, onThresholdChange, onReturnToResults }: Props) {
+export default function Landing({ analysisData, onAnalyze, loading, loadingMessage, error, absThreshold, relThreshold, thresholdPreset, onThresholdChange, onApplyPreset, onReturnToResults }: Props) {
   const [refFile, setRefFile] = useState<File | null>(null)
   const [refFileName, setRefFileName] = useState('')
   const [refSize, setRefSize] = useState(0)
@@ -29,6 +32,10 @@ export default function Landing({ analysisData, onAnalyze, loading, loadingMessa
   const [cmpSize, setCmpSize] = useState(0)
   const [cmpDragOver, setCmpDragOver] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
+  const canAnalyze = refFile !== null && cmpFile !== null
+  const [demoLoading, setDemoLoading] = useState(false)
+  const [demoLoadingMessage, setDemoLoadingMessage] = useState('')
+  const [demoError, setDemoError] = useState<string | null>(null)
 
   const handleRefFile = useCallback((file: File) => {
     if (file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || file.name.endsWith('.xlsx')) {
@@ -82,13 +89,48 @@ export default function Landing({ analysisData, onAnalyze, loading, loadingMessa
     setCmpSize(0)
   }, [])
 
+  const handleLoadDemo = useCallback(async () => {
+    if (loading || canAnalyze) return
+    setDemoLoading(true)
+    setDemoLoadingMessage('체험용 자료를 불러오는 중...')
+    setDemoError(null)
+    try {
+      const [xlsxResp, pdfResp] = await Promise.all([
+        fetch('/demo/70K_Tanker_Capacity_Plan.xlsx'),
+        fetch('/demo/70K_Tanker_Tank_Plan.pdf'),
+      ])
+      if (!xlsxResp.ok || !pdfResp.ok) {
+        throw new Error(`체험용 자료 다운로드 실패 (HTTP ${xlsxResp.ok ? pdfResp.status : xlsxResp.status})`)
+      }
+      const xlsxBlob = await xlsxResp.blob()
+      const pdfBlob = await pdfResp.blob()
+      const xlsxFile = new File([xlsxBlob], '70K_Tanker_Capacity_Plan.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      const pdfFile = new File([pdfBlob], '70K_Tanker_Tank_Plan.pdf', { type: 'application/pdf' })
+      if (refFile || cmpFile) {
+        if (!window.confirm('이미 첨부된 파일이 있습니다. 체험용 자료로 교체하시겠습니까?')) {
+          setDemoLoading(false)
+          setDemoLoadingMessage('')
+          return
+        }
+        handleRefRemove()
+        handleCmpRemove()
+      }
+      handleRefFile(xlsxFile)
+      handleCmpFile(pdfFile)
+      setDemoLoadingMessage('체험용 자료가 로드되었습니다.')
+    } catch (e: any) {
+      setDemoError(e.message || '체험용 자료 불러오기에 실패했습니다.')
+    } finally {
+      setDemoLoading(false)
+      setDemoLoadingMessage('')
+    }
+  }, [loading, canAnalyze, refFile, cmpFile, handleRefRemove, handleCmpRemove, handleRefFile, handleCmpFile])
+
   const handleAnalyzeClick = useCallback(() => {
     if (refFile && cmpFile) {
       onAnalyze(refFile, cmpFile)
     }
   }, [refFile, cmpFile, onAnalyze])
-
-  const canAnalyze = refFile !== null && cmpFile !== null
 
   return (
     <div className="landing">
@@ -132,6 +174,35 @@ export default function Landing({ analysisData, onAnalyze, loading, loadingMessa
             <p>대시보드에서 비교 결과를 확인하고, 필요 시 우선 검토·매칭 관리·AI 검토를 진행합니다.</p>
           </div>
         </div>
+      </section>
+
+      {/* 체험용 설계 자료 */}
+      <section className="landing-demo-section">
+        <div className="landing-demo-header">
+          <h3 className="landing-demo-title">체험용 설계 자료</h3>
+          <p className="landing-demo-desc">
+            실제 70K Tanker 설계 자료를 활용하여 정합성 검토 기능을 체험해 보세요.
+          </p>
+        </div>
+        <div className="landing-demo-actions">
+          <button
+            className="landing-demo-load-btn"
+            onClick={handleLoadDemo}
+            disabled={loading || canAnalyze || demoLoading}
+          >
+            {demoLoading ? (demoLoadingMessage || '불러오는 중...') : '체험용 자료 불러오기'}
+          </button>
+          <div className="landing-demo-links">
+            <a href="/demo/70K_Tanker_Capacity_Plan.xlsx" download className="landing-demo-download">
+              Excel 다운로드
+            </a>
+            <span className="landing-demo-sep">/</span>
+            <a href="/demo/70K_Tanker_Tank_Plan.pdf" download className="landing-demo-download">
+              PDF 다운로드
+            </a>
+          </div>
+        </div>
+        {demoError && <div className="landing-demo-error">{demoError}</div>}
       </section>
 
       {/* Return to results */}
@@ -269,27 +340,54 @@ export default function Landing({ analysisData, onAnalyze, loading, loadingMessa
         </div>
       </section>
 
+      {/* 규정 참고 허용오차 프리셋 */}
+      <div className="landing-presets">
+        <div className="landing-presets-label">기준 선택:</div>
+        <div className="landing-presets-list">
+          {TOLERANCE_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              className={`landing-preset-btn ${thresholdPreset === preset.id ? 'landing-preset-active' : ''}`}
+              onClick={() => onApplyPreset(preset.id)}
+              title={preset.source}
+            >
+              <span className="landing-preset-name">{preset.label}</span>
+              {thresholdPreset === preset.id && <span className="landing-preset-check">✓</span>}
+            </button>
+          ))}
+        </div>
+        <div className="landing-presets-note">
+          국제 규정의 구획 용적(compartment volume) 허용오차 참고값입니다. 공식 규정 적합성 판정·복원성 승인·선급 인증으로 해석하지 마세요.
+        </div>
+      </div>
+
       {/* Tolerance + Analyze */}
       <div className="landing-tolerance">
         <h3>허용오차 설정</h3>
         <div className="landing-tolerance-grid">
           <div className="landing-tol-field">
             <label htmlFor="abs-tol">절대 허용오차 (m³)</label>
-            <input id="abs-tol" type="number" step="0.001" min="0" placeholder="미설정"
-            value={absThreshold !== null ? absThreshold.toString() : ''}
+            <input id="abs-tol" type="text" inputMode="decimal" step="0.001" min="0" placeholder="미설정"
+            value={absThreshold}
             className="landing-tol-input"
-            onChange={(e) => onThresholdChange(e.target.value, relThreshold !== null ? relThreshold.toString() : '')}/>
+            aria-describedby="abs-tol-help"
+            onChange={(e) => onThresholdChange(e.target.value, relThreshold)}/>
+            <div id="abs-tol-help" className="tol-help-text">두 자료의 용적 차이의 절대값을 비교하는 기준입니다. 예: 0.01 입력 시 0.01m³(10L)까지 허용.</div>
           </div>
           <div className="landing-tol-field">
             <label htmlFor="rel-tol">상대 허용오차 (%)</label>
-            <input id="rel-tol" type="number" step="0.1" min="0" placeholder="미설정"
-            value={relThreshold !== null ? relThreshold.toString() : ''}
+            <input id="rel-tol" type="text" inputMode="decimal" step="0.1" min="0" placeholder="미설정"
+            value={relThreshold}
             className="landing-tol-input"
-            onChange={(e) => onThresholdChange(absThreshold !== null ? absThreshold.toString() : '', e.target.value)}/>
+            aria-describedby="rel-tol-help"
+            onChange={(e) => onThresholdChange(absThreshold, e.target.value)}/>
+            <div id="rel-tol-help" className="tol-help-text">기준 설계자료(Excel)의 용적 대비 차이의 비율을 비교하는 기준입니다. 예: 1 입력 시 기준 용적 대비 1%까지 허용.</div>
           </div>
         </div>
-        <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 8 }}>
-          기준 미설정 시 모든 비교 항목은 '기준 미설정'으로 표시되며, 초과로 단정하지 않습니다.
+        <div className="tolerance-common-help">
+          두 기준을 설정하면 하나라도 초과할 때 기준 초과로 분류합니다. 한 기준만 설정할 수도 있으며, 두 기준을 비워두면 수치 불일치 항목의 초과 여부는 판정하지 않습니다. 0은 해당 기준에서 수치 차이를 허용하지 않는 설정입니다. 상대 편차 산정이 불가능한 경우에는 기존 판정 규칙을 따릅니다.
+          <br/>
+          <span className="tolerance-disclaimer">입력값은 예시이며 공식 허용 기준이 아닙니다. 자료 정밀도와 검토 목적에 따라 설정하세요.</span>
         </div>
       </div>
 
