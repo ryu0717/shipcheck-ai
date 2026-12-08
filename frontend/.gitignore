@@ -1,0 +1,32 @@
+.vercel
+
+# BEGIN SHIPCHECK PUBLICATION HYGIENE
+# Local secrets, caches, generated material
+.env
+.env.*
+.env*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.identifier
+*:Zone.Identifier
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+.vercel/
+.vercel
+.git/
+uploads/
+backup_snapshots/
+test-results/
+playwright-report/
+/tests/
+/test-results/
+# END SHIPCHECK PUBLICATION HYGIENE

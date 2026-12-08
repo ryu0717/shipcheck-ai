@@ -1,0 +1,42 @@
+# ShipCheck AI — 공개 저장소 후보 .gitignore
+# 이 파일은 공개 저장소용 후보이며, 실제 배포본의 .gitignore와 다를 수 있음
+
+# 환경 변수 및 비밀
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 의존성
+node_modules/
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 빌드 산출물
+!frontend/dist/
+*.log
+*.identifier
+*:Zone.Identifier
+
+# Vercel 설정 (배포별)
+.vercel/
+.vercel
+
+# 업로드 및 데이터
+uploads/
+data/
+data/private/
+
+# 커버리지
+coverage/
+.coverage
+
+# OS 파일
+.DS_Store
+Thumbs.db

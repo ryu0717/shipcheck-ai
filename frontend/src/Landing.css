@@ -1,0 +1,696 @@
+:root {
+  /* wave SVG 데이터 URI 제거 — 지시서: 인공 파도 SVG/data URI 모두 제거 */
+}
+
+/* Landing.css — UI8-M Cinematic Ocean 히어로 (Pexels 18597927, George Bek) */
+
+/* ---- 랜딩 전역 규칙 (UI7 기반, 히어로와 충돌 방지) ---- */
+html body .app-main:has(> .app-body.upload) {
+  max-width: none !important;
+  padding: 0 28px !important;
+  margin: 0 auto !important;
+}
+
+html body .landing {
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  padding: 0 28px 48px !important;
+  padding-top: 20px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* ---- Hero: 딥 블루 배너 + 우측 절대 배치 사진 (통합 풍경) ---- */
+.landing-hero {
+  position: relative !important;
+  background: #071F35 !important;
+  border-radius: 14px !important;
+  width: 100% !important;
+  height: 320px !important;
+  margin-bottom: 16px !important;
+  overflow: hidden !important;
+  flex-wrap: nowrap !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* 히어로 ::before — 제거 (사진 그라데이션은 visual::before로 이동) */
+.landing-hero::before {
+  display: none !important;
+}
+
+/* 사진 ::before — 데스크톱: 사진 왼쪽 경계 좁은 fade (영웅 배경 → 투명) */
+.landing-hero-visual::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+  background: linear-gradient(to right,
+    rgba(7, 31, 53, 0.92) 0%,
+    rgba(7, 31, 53, 0.35) 40%,
+    rgba(7, 31, 53, 0.05) 70%,
+    transparent 100%
+  ) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+
+/* 히어로 ::after — 제거 */
+.landing-hero::after {
+  display: none !important;
+}
+
+/* ---- 텍스트 블록 — 히어로 왼쪽, 수직 중앙 정렬 ---- */
+.landing-hero-left {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: calc(100% - 427px) !important;
+  bottom: 0 !important;
+  width: calc(100% - 427px) !important;
+  min-width: 0 !important;
+  z-index: 2 !important;
+  background: transparent !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  padding: 0 32px 0 32px !important;
+  gap: 0 !important;
+}
+
+.landing-hero-left::before {
+  display: none !important;
+}
+
+/* 라벨 */
+.landing-hero-label {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #67E8F9 !important;
+  letter-spacing: 1.8px !important;
+  text-transform: uppercase !important;
+  margin-bottom: 12px !important;
+}
+
+/* 제목 */
+.landing-hero-title {
+  font-size: 34px !important;
+  font-weight: 700 !important;
+  color: #F8FAFC !important;
+  line-height: 1.3 !important;
+  margin: 0 0 12px 0 !important;
+  letter-spacing: -0.5px !important;
+  text-shadow: none !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+}
+
+/* 설명 */
+.landing-hero-desc {
+  font-size: 15px !important;
+  color: #E2F3FA !important;
+  line-height: 1.6 !important;
+  max-width: 440px !important;
+  margin: 0 0 14px 0 !important;
+  text-shadow: none !important;
+  word-break: keep-all !important;
+}
+
+/* 메타 */
+.landing-hero-meta {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  font-size: 12px !important;
+  color: #B0D0E8 !important;
+}
+
+.landing-hero-meta-sep {
+  color: #7A9AB5 !important;
+}
+
+/* ---- 사진 — 우측 절대 배치, 4:3 비율, 히어로 높이 기준 ---- */
+.landing-hero-visual {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: 100% !important;
+  aspect-ratio: 4 / 3 !important;
+  min-width: 0 !important;
+  z-index: 1 !important;
+  background: transparent !important;
+  background-image: url('/photo-cinematic-tanker-18597927.webp') !important;
+  background-size: cover !important;
+  background-position: 38% 42% !important;
+  background-repeat: no-repeat !important;
+  pointer-events: none !important;
+  filter: brightness(1.05) saturate(1.04) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ---- Steps (안내 3열) ---- */
+.landing-steps {
+  display: flex !important;
+  gap: 16px !important;
+  margin-bottom: 20px !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+}
+
+.landing-step {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+}
+
+.landing-step-num {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: #16365C !important;
+  color: #7DD3E8 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 0 0 2px #fff !important;
+}
+
+.landing-step-content h3 {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: #16365C !important;
+  margin: 0 !important;
+}
+
+.landing-step-content p {
+  font-size: 12px !important;
+  color: #6b7885 !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+
+/* ---- Return button ---- */
+.landing-return-wrap {
+  margin-bottom: 20px !important;
+}
+
+.landing-return-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 8px 14px !important;
+  background: #ffffff !important;
+  border: 1px solid #2563EB !important;
+  color: #2563EB !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: all 0.15s !important;
+}
+
+.landing-return-btn:hover {
+  background: #eff6ff !important;
+}
+
+/* ---- 안내 제목 ---- */
+.landing-section-title {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #16365C !important;
+  margin: 0 0 18px 0 !important;
+  padding: 0 4px !important;
+  letter-spacing: -0.3px !important;
+}
+
+/* ---- Upload cards (2열, 전체 너비) ---- */
+.landing-cards {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 18px !important;
+  margin-bottom: 18px !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.landing-card {
+  background: #ffffff !important;
+  border: 1px solid #D9E1EA !important;
+  border-radius: 12px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 1px 3px #0000000A !important;
+}
+
+.landing-card-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-bottom: 14px !important;
+}
+
+.landing-card-icon {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.landing-card-icon.ref {
+  background: #d1fae5 !important;
+  color: #059669 !important;
+}
+
+.landing-card-icon.cmp {
+  background: #dbeafe !important;
+  color: #2563EB !important;
+}
+
+.landing-card-title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: #16365C !important;
+  margin: 0 !important;
+}
+
+.landing-card-sub {
+  font-size: 12px !important;
+  color: #6b7885 !important;
+  margin-top: 2px !important;
+}
+
+/* 파일 드롭 영역 */
+.landing-file-zone {
+  border: 2px dashed #D9E1EA !important;
+  border-radius: 10px !important;
+  padding: 24px 16px !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  transition: border-color 0.15s, background 0.15s !important;
+  min-height: 100px !important;
+}
+
+.landing-file-zone:hover {
+  border-color: #2563EB !important;
+  background: #f8fafc !important;
+}
+
+.landing-file-zone.dragover {
+  border-color: #2563EB !important;
+  background: #eff6ff !important;
+}
+
+.landing-file-info {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  background: #f8fafc !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 8px !important;
+}
+
+.landing-file-icon {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  background: #e2e8f0 !important;
+  color: #6b7885 !important;
+}
+
+.landing-file-name {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #16365C !important;
+  word-break: break-all !important;
+  line-height: 1.3 !important;
+}
+
+.landing-file-size {
+  font-size: 11px !important;
+  color: #9ca3af !important;
+  margin-top: 2px !important;
+}
+
+.landing-file-actions {
+  margin-left: auto !important;
+  display: flex !important;
+  gap: 4px !important;
+}
+
+.landing-file-change {
+  background: none !important;
+  border: none !important;
+  color: #0e7490 !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  border-radius: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  transition: background 0.15s !important;
+}
+
+.landing-file-change:hover {
+  background: #f0fdfa !important;
+}
+
+.landing-file-remove {
+  background: none !important;
+  border: none !important;
+  color: #dc2626 !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  border-radius: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  transition: background 0.15s !important;
+}
+
+.landing-file-remove:hover {
+  background: #fee2e2 !important;
+}
+
+/* ---- 허용오차 (2열, 전체 너비) ---- */
+.landing-tolerance {
+  background: #ffffff !important;
+  border: 1px solid #D9E1EA !important;
+  border-radius: 12px !important;
+  padding: 16px 20px !important;
+  margin-bottom: 18px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.landing-tolerance h3 {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #16365C !important;
+  margin: 0 0 10px 0 !important;
+}
+
+.landing-tolerance-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 12px !important;
+  margin-bottom: 8px !important;
+}
+
+.landing-tol-field label {
+  display: block !important;
+  font-size: 11.5px !important;
+  color: #6b7885 !important;
+  margin-bottom: 4px !important;
+  font-weight: 500 !important;
+}
+
+.landing-tol-input {
+  width: 100% !important;
+  padding: 7px 10px !important;
+  border: 1px solid #D9E1EA !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  color: #16365C !important;
+  background: #ffffff !important;
+  font-family: inherit !important;
+}
+
+.landing-tol-input:focus {
+  outline: none !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 2px #2563EB26 !important;
+}
+
+.landing-tol-hint {
+  font-size: 11px !important;
+  color: #9ca3af !important;
+  margin-top: 8px !important;
+  line-height: 1.5 !important;
+}
+
+/* ---- 분석 버튼 (전체 너비) — UI7 기준 색상 복원 ---- */
+.landing-analyze-btn {
+  width: 100% !important;
+  padding: 12px 20px !important;
+  background: #16365C !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: background 0.15s !important;
+  font-family: inherit !important;
+  display: block !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.landing-analyze-btn:hover:not(:disabled) {
+  background: #1d4ed8 !important;
+}
+
+.landing-analyze-btn:disabled {
+  background: #9ca3af !important;
+  cursor: not-allowed !important;
+}
+
+/* ---- 상태 메시지 (전체 너비) ---- */
+.landing-error {
+  padding: 10px 14px !important;
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #FCA5A5 !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  margin-bottom: 12px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.landing-progress {
+  padding: 10px 14px !important;
+  background: #e0f2fe !important;
+  color: #0284c7 !important;
+  border: 1px solid #BAE6FD !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  margin-bottom: 12px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.landing-note {
+  margin-bottom: 18px !important;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.landing-note-toggle {
+  background: none !important;
+  border: none !important;
+  color: #0e7490 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  padding: 6px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-family: inherit !important;
+}
+
+.landing-note-content {
+  font-size: 12.5px !important;
+  color: #6b7885 !important;
+  line-height: 1.6 !important;
+  padding: 12px 14px !important;
+  background: #f8fafc !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 8px !important;
+  margin-top: 6px !important;
+}
+
+.landing-note-content p {
+  margin-bottom: 8px !important;
+}
+
+.landing-note-content p:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* ---- 반응형 ---- */
+
+/* 900px 이하: 텍스트 위 + 사진 아래 stacking, 사진 배너 경계까지 */
+@media (max-width: 900px) {
+  .landing {
+    padding-top: 16px !important;
+  }
+  .landing-hero {
+    position: relative !important;
+    height: auto !important;
+    display: grid !important;
+    grid-template-rows: auto 1fr !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    border-radius: 14px !important;
+    margin-bottom: 16px !important;
+    overflow: hidden !important;
+    background: #071F35 !important;
+    gap: 24px !important;
+    padding: 0 !important;
+  }
+  .landing-hero::before {
+    display: none !important;
+  }
+  .landing-hero-left {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    z-index: 2 !important;
+    background: transparent !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    padding: 20px 16px 0 16px !important;
+  }
+  .landing-hero-left::before {
+    display: none !important;
+  }
+  .landing-hero-title {
+    font-size: 24px !important;
+  }
+  .landing-hero-desc {
+    font-size: 14px !important;
+    max-width: 100% !important;
+    word-break: keep-all !important;
+  }
+  .landing-hero-meta {
+    font-size: 11px !important;
+    flex-wrap: wrap !important;
+  }
+  .landing-hero-visual {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 4 / 3 !important;
+    min-width: 100% !important;
+    grid-row: 2 / 3 !important;
+    align-self: end !important;
+    z-index: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-size: cover !important;
+    background-position: 38% 42% !important;
+  }
+  /* 사진 ::before — 모바일: 사진 상단 경계 짧은 세로 fade */
+  .landing-hero-visual::before {
+    content: '' !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 18px !important;
+    background: linear-gradient(to bottom,
+      rgba(7, 31, 53, 0.92) 0%,
+      rgba(7, 31, 53, 0.30) 40%,
+      rgba(7, 31, 53, 0.05) 70%,
+      transparent 100%
+    ) !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+  }
+  .landing-steps {
+    flex-direction: column !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+  .landing-step {
+    flex: none !important;
+    width: 100% !important;
+  }
+  .landing-cards {
+    grid-template-columns: 1fr !important;
+  }
+  .landing-tolerance-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .landing-section-title {
+    font-size: 16px !important;
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing {
+    padding: 0 12px 32px !important;
+  }
+  .landing-hero {
+    border-radius: 10px !important;
+    margin-bottom: 12px !important;
+  }
+  .landing-hero-left {
+    padding: 16px 12px 0 12px !important;
+  }
+  .landing-hero-title {
+    font-size: 22px !important;
+  }
+  .landing-hero-desc {
+    font-size: 13px !important;
+    word-break: keep-all !important;
+  }
+  .landing-hero-meta {
+    font-size: 10px !important;
+  }
+  .landing-hero-visual {
+    aspect-ratio: 4 / 3 !important;
+  }
+  .landing-tolerance {
+    padding: 12px 14px !important;
+  }
+  .landing-analyze-btn {
+    padding: 12px 16px !important;
+    font-size: 13px !important;
+  }
+}
