@@ -180,8 +180,8 @@ async def analyze(
         if semantic_match_count > 0:
             solar_status = "called_with_results"
         elif calls_attempted > 0 and had_api_error:
-            # 호출했으나 HTTP/파싱 오류로 결과 없음
-            solar_status = "api_not_available"
+            # 호출했으나 HTTP/파싱 오류로 결과 없음 — API 키 미설정과 구분 필요
+            solar_status = "call_failed"
         elif solar_api_available and solar_candidate_count > 0:
             # Solar API 키가 있고 의미 분석 후보가 있음 → 호출 시도됨
             # semantic_match_count == 0이면 호출됐으나 유효한 추천이 없거나 전부 검증 탈락
