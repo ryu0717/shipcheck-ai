@@ -5,6 +5,7 @@
 
 import { useState, useCallback } from 'react'
 import type { AnalysisData } from '../api/api'
+import { API_BASE } from '../api/api'
 
 interface Props {
   data: AnalysisData
@@ -65,7 +66,7 @@ export default function MatchingManagement({
       return
     }
     try {
-      const res = await fetch('/api/matching/candidates', {
+      const res = await fetch(`${API_BASE}/matching/candidates`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -230,7 +231,7 @@ export default function MatchingManagement({
   const handleDuplicateSelect = async (index: number) => {
     setDuplicateGroupIndex(index)
     try {
-      const res = await fetch('/api/matching/duplicates', {
+      const res = await fetch(`${API_BASE}/matching/duplicates`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -244,7 +245,7 @@ export default function MatchingManagement({
         setDuplicateDetail(json)
       }
     } catch (e) {
-      // 무시
+      console.error('[MatchingManagement] 중복 상세 조회 오류:', e)
     }
   }
 

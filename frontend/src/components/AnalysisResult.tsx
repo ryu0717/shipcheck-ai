@@ -870,7 +870,7 @@ export default function AnalysisResult({
           <DetailPanel
             data={data}
             selectedComparison={selectedComparison}
-            onClose={() => setSelectedComparison(null)}
+            onClose={() => { setSelectedComparison(null); selectedIdRef.current = { pdf: null, excel: null } }}
             onMatchAction={onMatchAction}
           />
         </div>
