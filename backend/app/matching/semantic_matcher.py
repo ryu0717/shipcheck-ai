@@ -391,7 +391,7 @@ Excel 탱크: {excel_tank.name} (코드: {excel_tank.code or '없음'}, Category
             ],
             "response_format": {"type": "json_object"},
             "temperature": 0.1,
-            "max_tokens": 4000,
+            # max_tokens 제거: Upstage 공식 API 기본값 "inf" 사용 (응답 잘림 방지)
         }
 
         req = urllib.request.Request(
@@ -520,7 +520,7 @@ Excel 탱크: {excel_tank.name} (코드: {excel_tank.code or '없음'}, Category
             ],
             "response_format": {"type": "json_object"},
             "temperature": 0.1,
-            "max_tokens": 4000,
+            # max_tokens 제거: Upstage 공식 API 기본값 "inf" 사용 (응답 잘림 방지)
         }
 
         req = urllib.request.Request(

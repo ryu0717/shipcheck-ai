@@ -336,6 +336,9 @@ export default function AnalysisResult({
             {data.solar_status === 'api_not_available' && (
               <span className="tab-badge warn">API 사용 불가</span>
             )}
+            {data.solar_status === 'call_failed' && (
+              <span className="tab-badge warn">호출 실패</span>
+            )}
             {data.solar_status === 'no_candidates' && (
               <span className="tab-badge neutral">후보 없음</span>
             )}
@@ -754,6 +757,15 @@ export default function AnalysisResult({
                       <p className="ai-status-text">
                         백엔드에 Solar Pro 4 API 키가 설정되어 있지 않습니다.
                         관리자(Vercel 환경 변수 설정)가 필요합니다.
+                      </p>
+                    </>
+                  )}
+                  {data?.solar_status === 'call_failed' && (
+                    <>
+                      <span className="ai-badge warn">호출 실패</span>
+                      <p className="ai-status-text">
+                        Solar Pro 4 API 호출 중 오류가 발생했습니다.
+                        네트워크 상태나 API 상태를 확인해 주세요.
                       </p>
                     </>
                   )}
